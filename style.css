@@ -1,0 +1,381 @@
+:root {
+    --bg-primary: #050505;
+    --bg-secondary: #0A0A0C;
+    --text-primary: rgba(255, 255, 255, 0.9);
+    --text-secondary: rgba(255, 255, 255, 0.6);
+    --glow-primary: #8622FF;
+    --glow-secondary: #0050FF;
+    --nav-height: 52px;
+}
+
+/* Screen reader strictly enforced sizing */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow-x: hidden;
+    line-height: 1.5;
+    /* Create empty tall scrollable area */
+    height: 600vh;
+}
+
+/* Base Ambient Glow */
+.ambient-glow {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 60vw;
+    height: 60vh;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, rgba(5,8,21,1) 0%, rgba(5,5,5,0) 70%);
+    z-index: -1;
+    pointer-events: none;
+}
+
+/* Navigation - Glassmorphism */
+.glass-nav {
+    position: fixed;
+    top: 0;
+    width: 100%;
+    height: var(--nav-height);
+    z-index: 1000;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    background-color: rgba(5, 5, 5, 0.8);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    transition: background-color 0.5s ease, backdrop-filter 0.5s ease;
+}
+
+.glass-nav.transparent {
+    background-color: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-bottom: transparent;
+}
+
+.nav-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 1200px;
+    margin: 0 auto;
+    height: 100%;
+    padding: 0 24px;
+}
+
+.nav-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nav-title {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.nav-center {
+    display: flex;
+    gap: 32px;
+}
+
+.nav-center a {
+    color: rgba(255, 255, 255, 0.65);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    transition: color 0.3s ease;
+}
+
+.nav-center a:hover, .nav-center a.active {
+    color: var(--text-primary);
+}
+
+.buy-btn {
+    background: linear-gradient(135deg, rgba(0, 80, 255, 0.1), rgba(0, 214, 255, 0.1));
+    border: 1px solid;
+    border-image-slice: 1;
+    border-image-source: linear-gradient(135deg, #0050FF, #00D6FF);
+    color: auto;
+    border-radius: 999px; /* Will be clipped by border-image unfortunately, so using a trick below */
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border-width: 1px;
+    position: relative;
+    background-color: var(--bg-secondary);
+}
+.buy-btn {
+    border: 1px solid transparent;
+    background: linear-gradient(var(--bg-primary), var(--bg-primary)) padding-box,
+                linear-gradient(135deg, #0050FF, #00D6FF) border-box;
+    border-radius: 20px;
+    color: var(--text-primary);
+}
+
+
+.buy-btn:hover {
+    background: linear-gradient(rgba(0,80,255,0.2), rgba(0,80,255,0.2)) padding-box,
+                linear-gradient(135deg, #0050FF, #00D6FF) border-box;
+}
+
+/* Canvas sticky structure */
+.canvas-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    pointer-events: none;
+}
+
+canvas {
+    /* To keep aspect ratio and cover */
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Scrollytelling Sections Container */
+.story-container {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    /* Note: Body height gives the total scroll length. We'll size sections manually */
+}
+
+/* We have 5 sections spanning the entire height minus canvas viewport */
+.phase {
+    height: 120vh; /* roughly giving each 20% of the 600vh total height */
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 40px;
+    pointer-events: none; /* Let clicks pass to canvas if necessary, text is mostly read */
+}
+
+.text-content {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    max-width: 480px;
+    pointer-events: auto;
+}
+
+.phase.active .text-content {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.phase.inactive .text-content {
+    opacity: 0;
+    transform: translateY(-20px);
+}
+
+/* Sub-element micro-interactions on hover */
+.phase.active .text-content h2 {
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), filter 0.4s ease;
+    will-change: transform, filter;
+    transform-origin: left center;
+}
+.phase.center-align.active .text-content h2 {
+    transform-origin: center center;
+}
+.phase.right-align.active .text-content h2 {
+    transform-origin: right center;
+}
+.phase.active .text-content:hover h2 {
+    transform: scale(1.02);
+    filter: drop-shadow(0px 0px 8px rgba(255, 255, 255, 0.15));
+}
+
+.phase.center-align {
+    align-items: center;
+    text-align: center;
+}
+
+.phase.center-align .text-content {
+    max-width: 600px;
+}
+
+.phase.left-align {
+    align-items: flex-start;
+}
+
+.phase.right-align {
+    align-items: flex-end;
+    text-align: right;
+}
+
+.headline {
+    font-size: 56px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+    margin-bottom: 16px;
+}
+
+.subheadline {
+    font-size: 24px;
+    font-weight: 500;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+    margin-bottom: 24px;
+}
+
+.secondary {
+    font-size: 19px;
+    color: var(--text-secondary);
+    font-weight: 400;
+    letter-spacing: 0;
+}
+
+.gradient-text {
+    background: linear-gradient(90deg, var(--glow-primary), var(--glow-secondary));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.button-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    margin-top: 32px;
+}
+
+.buy-btn-large {
+    background: #fff;
+    color: #000;
+    border: none;
+    border-radius: 999px;
+    padding: 12px 24px;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.buy-btn-large:hover {
+    background: #f0f0f0;
+    transform: scale(1.02);
+}
+
+.secondary-link {
+    color: #2997ff;
+    text-decoration: none;
+    font-size: 17px;
+    font-weight: 400;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.secondary-link:hover {
+    text-decoration: underline;
+}
+
+/* Loading Overlay */
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: var(--bg-primary);
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: var(--text-secondary);
+    font-size: 14px;
+    transition: opacity 0.5s ease;
+}
+
+.loading-overlay.loaded {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid rgba(255,255,255,0.1);
+    border-radius: 50%;
+    border-top-color: var(--text-primary);
+    animation: spin 1s ease-in-out infinite;
+    margin-bottom: 16px;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (max-width: 768px) {
+    .headline { font-size: 40px; }
+    .subheadline { font-size: 20px; }
+    .secondary { font-size: 17px; }
+    .nav-center, .nav-title { display: none; }
+}
+
+/* --- Accessibility Overrides --- */
+@media (prefers-reduced-motion: reduce) {
+    /* Turn off 600vh height and linear scroll rendering */
+    body {
+        height: auto;
+    }
+    .canvas-container {
+        display: none !important; /* Hide massive sequence entirely */
+    }
+    .story-container {
+        margin-top: var(--nav-height);
+        background: #050505; /* Use solid background when no canvas */
+    }
+    .phase {
+        height: auto;
+        padding-top: 120px;
+        padding-bottom: 120px;
+    }
+    .text-content {
+        transition: none !important;
+        transform: none !important;
+        opacity: 1 !important; /* Always visible */
+    }
+    .ambient-glow {
+        display: none;
+    }
+}
